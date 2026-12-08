@@ -32,30 +32,30 @@ BUCKET_NAME = "revit-files"
 DESTINATION_FILE_NAME = "racadvancedsampleproject.0001.rvt"
 PROJECT_NAME = "Commercial Project"
 upload_path = f"{user_id}/{DESTINATION_FILE_NAME}"  # Path in Supabase Storage
+SIGNED_URL_EXPIRATION = 3600  # seconds
 
 
 # --- STEP 1: Upload the Revit file to Supabase Storage ---
-# STEP 1: Upload the Revit file to Supabase Storage
 with open(LOCAL_FILE_PATH, "rb") as f:  # <--- Changed "r" to "rb"
     upload_response = supabase.storage.from_(BUCKET_NAME).upload(
         path=upload_path,
         file=f,
         file_options={
             "content-type": "application/octet-stream",
-            "upsert": "true"  # <--- Changed "true" to True
+            "upsert": "true"  # <--- Changed to "true"
         }
     )
 
 print("Upload response:", upload_response)
 
-# --- STEP 2: Get the public URL ---
-public_url = supabase.storage.from_(BUCKET_NAME).get_public_url(upload_path)
-print("Public URL:", public_url)
+# --- STEP 2: Get the signed URL ---
+signed = supabase.storage.from_(BUCKET_NAME).create_signed_url(upload_path, SIGNED_URL_EXPIRATION)
+print("Signed URL (expires in 1 hour):", signed["signedUrl"])
 
 # --- STEP 3: Insert metadata into revit_models ---
 insert_response = supabase.table("revit_models").insert({
     "project_name": PROJECT_NAME,
-    "storage_path": public_url,
+    "storage_path": upload_path,
     "last_updated": datetime.now(timezone.utc).isoformat(),
     "status": "pending"
 }).execute()
